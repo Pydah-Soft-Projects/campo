@@ -9,14 +9,14 @@ export const downloadConfig = {
     enabled: true,
     name: 'Campo Buddy',
     platform: 'Android',
-    packageName: 'in.co.campo.buddy',
+    packageName: 'com.pydahsoft.campobuddy',
     version: '1.2.0',
     minOs: 'Android 8.0 (Oreo) or later',
     fileSize: '91 MB',
     rating: '4.8',
     reviewsCount: '2.4K+',
-    playStoreUrl: 'https://play.google.com/store/apps/details?id=in.co.campo.student', // Update with official Play Store or direct download link
-    directApkUrl: '/downloads/CAMPO-BUDDY.apk', // Direct APK file path inside public/downloads/
+    playStoreUrl: 'https://play.google.com/store/apps/details?id=com.pydahsoft.campobuddy', // Update with official Play Store or direct download link
+    directApkUrl: 'https://play.google.com/store/apps/details?id=com.pydahsoft.campobuddy', // Direct APK file path inside public/downloads/
     apkFileName: 'CAMPO-BUDDY.apk',
     badgeText: 'Try Beta Version',
     isBeta: true,

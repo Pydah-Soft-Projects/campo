@@ -31,11 +31,26 @@ function AppleIcon({ className = 'h-6 w-6' }) {
   );
 }
 
-// Official Google Android vector robot icon (perfectly proportioned & centered)
-function AndroidIcon({ className = 'h-6 w-6' }) {
+// Official Google Play Store vector logo (authentic multi-color)
+function PlayStoreIcon({ className = 'h-6 w-6' }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-      <path d="M17.52 8.64l1.83-3.17a.64.64 0 00-.23-.87.64.64 0 00-.87.23L16.4 7.99a11.4 11.4 0 00-8.8 0L5.75 4.83a.64.64 0 00-.87-.23.64.64 0 00-.23.87l1.83 3.17C2.91 10.74.67 14.67.67 19.17h22.66c0-4.5-2.24-8.43-5.81-10.53zM7.05 14.5a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5zm9.9 0a1.25 1.25 0 110-2.5 1.25 1.25 0 010 2.5z" />
+    <svg viewBox="0 0 512 512" className={className} aria-hidden="true">
+      <path
+        fill="#0086F9"
+        d="M48.2 32.1C38.6 42.4 33 58.1 33 78.4v355.2c0 20.3 5.6 36 15.2 46.3l2.4 2.4 204.6-204.6v-4.8L50.6 68.3l-2.4-36.2z"
+      />
+      <path
+        fill="#FFD400"
+        d="M323.7 325.2l-68.5-68.5v-4.8l68.5-68.5 1.6.9 81.3 46.2c23.2 13.2 23.2 34.8 0 48l-81.4 46.2-1.5.5z"
+      />
+      <path
+        fill="#FF3A44"
+        d="M255.2 251.9L50.6 456.5c7.8 8.3 20.7 9.3 35.1 1.1l238-135.2-68.5-70.5z"
+      />
+      <path
+        fill="#00E27B"
+        d="M255.2 254.3l68.5-70.5-238-135.2c-14.4-8.2-27.3-7.2-35.1 1.1l204.6 204.6z"
+      />
     </svg>
   );
 }
@@ -382,31 +397,28 @@ export function DownloadAppPage({ onNavigateHome, onRequestDemo, onContactUs }) 
                   className="group rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-card transition-all duration-300 hover:border-campo-teal/70 hover:shadow-[0_20px_40px_-15px_rgba(20,217,196,0.22)]"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-campo-navy text-[#3DDC84] shadow-xs transition-transform duration-300 group-hover:scale-105 group-hover:bg-campo-secondary">
-                      <AndroidIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+                    <div className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl bg-campo-navy shadow-xs transition-transform duration-300 group-hover:scale-105 group-hover:bg-campo-secondary">
+                      <PlayStoreIcon className="h-5 w-5 sm:h-6 sm:w-6" />
                     </div>
-                    <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200 flex items-center gap-1 shadow-2xs">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      Beta Available
-                    </span>
                   </div>
 
                   <h3 className="mt-3 sm:mt-3.5 font-display text-sm sm:text-base font-bold text-campo-navy">
                     Campo Buddy
                   </h3>
                   <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-xs text-slate-500">
-                    Version {downloadConfig.android.version} • {downloadConfig.android.fileSize}
+                    Version {downloadConfig.android.version}
                   </p>
 
                   <motion.a
-                    href={downloadConfig.android.directApkUrl || '#'}
-                    download={downloadConfig.android.apkFileName || true}
+                    href={downloadConfig.android.directApkUrl || 'https://play.google.com/store/apps/details?id=com.pydahsoft.campobuddy'}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     whileHover={{ scale: 1.015 }}
                     whileTap={{ scale: 0.98 }}
                     className="mt-3.5 sm:mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-campo-navy px-4 py-2 sm:py-2.5 text-xs font-semibold text-white shadow-card transition-all hover:bg-campo-secondary"
                   >
                     <Download className="h-4 w-4 text-campo-teal transition-transform duration-200 group-hover:translate-y-0.5" />
-                    <span>Download APK ({downloadConfig.android.fileSize})</span>
+                    <span>Download Now</span>
                   </motion.a>
                 </motion.div>
 
