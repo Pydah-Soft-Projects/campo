@@ -200,6 +200,13 @@ export async function getOnboardingStats() {
   });
 }
 
+export async function updateOnboarding(id, payload) {
+  return request(`/onboarding/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function updateOnboardingStatus(id, status) {
   return request(`/onboarding/${id}/status`, {
     method: 'PATCH',

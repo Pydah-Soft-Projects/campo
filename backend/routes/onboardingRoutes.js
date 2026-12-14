@@ -5,6 +5,7 @@ import {
   getOnboardingConfigByCode,
   getOnboardings,
   getOnboardingStats,
+  updateOnboarding,
   updateOnboardingStatus,
   addOnboardingNote,
   deleteOnboarding,
@@ -21,6 +22,7 @@ router.post('/', createOnboarding);
 // Protected: Admin dashboard management endpoints
 router.get('/', protect, getOnboardings);
 router.get('/stats/summary', protect, getOnboardingStats);
+router.put('/:id', protect, updateOnboarding);
 router.patch('/:id/status', protect, updateOnboardingStatus);
 router.post('/:id/notes', protect, addOnboardingNote);
 router.delete('/:id', protect, deleteOnboarding);

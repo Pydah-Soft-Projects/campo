@@ -481,6 +481,165 @@ export async function addOnboardingNote(req, res) {
   }
 }
 
+// @desc    Update onboarding configuration (organization info, domain preference, selected portals & URLs)
+// @route   PUT /api/onboarding/:id
+// @access  Private (Admin)
+export async function updateOnboarding(req, res) {
+  try {
+    const onboarding = await ClientOnboarding.findById(req.params.id);
+    if (!onboarding) {
+      return res.status(404).json({
+        success: false,
+        message: 'Onboarding record not found.',
+      });
+    }
+
+    const {
+      organizationName,
+      organizationType,
+      organizationDetails,
+      contactInfo,
+      domainPreference,
+      selectedAppIds,
+      customPortalUrls = {},
+    } = req.body;
+
+    if (organizationName !== undefined) {
+      if (!organizationName.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Organization Name cannot be empty.',
+        });
+      }
+      onboarding.organizationName = organizationName.trim();
+    }
+
+    if (organizationType !== undefined) {
+      onboarding.organizationType = String(organizationType).trim() || onboarding.organizationType;
+    }
+
+    if (organizationDetails && typeof organizationDetails === 'object') {
+      onboarding.organizationDetails = {
+        ...onboarding.organizationDetails?.toObject?.(),
+        ...organizationDetails,
+      };
+    }
+
+    if (contactInfo && typeof contactInfo === 'object') {
+      onboarding.contactInfo = {
+        ...onboarding.contactInfo?.toObject?.(),
+        ...contactInfo,
+      };
+    }
+
+    const domainType = domainPreference?.type || onboarding.domainPreference?.type || 'campo_domain';
+    if (!['campo_domain', 'custom_domain'].includes(domainType)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select a valid domain preference (Campo Domain or Custom Domain).',
+      });
+    }
+
+    const cleanCustomDomain =
+      domainType === 'custom_domain'
+        ? sanitizeCustomDomain(domainPreference?.customDomain ?? onboarding.domainPreference?.customDomain)
+        : '';
+
+    const cleanCampoPrefix =
+      domainType === 'campo_domain'
+        ? sanitizeOrgCode(
+            domainPreference?.campoPrefix ??
+              onboarding.domainPreference?.campoPrefix ??
+              onboarding.organizationCode
+          )
+        : '';
+
+    if (domainType === 'custom_domain' && !cleanCustomDomain) {
+      return res.status(400).json({
+        success: false,
+        message: 'Custom domain is required when Custom Domain mode is selected.',
+      });
+    }
+
+    if (domainType === 'campo_domain' && !/^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/.test(cleanCampoPrefix)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Campo prefix must be 3-32 lowercase letters, numbers, or hyphens.',
+      });
+    }
+
+    const appIdsToUse = Array.isArray(selectedAppIds)
+      ? [...new Set(selectedAppIds.filter((id) => APP_CATALOG[id]))]
+      : (onboarding.selectedApplications || []).map((a) => a.appId).filter((id) => APP_CATALOG[id]);
+
+    if (appIdsToUse.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'At least one application must be selected.',
+      });
+    }
+
+    const built = buildDomainUrls(
+      cleanCampoPrefix || onboarding.organizationCode,
+      domainType,
+      cleanCustomDomain,
+      appIdsToUse
+    );
+
+    const finalMainPortalUrl =
+      String(domainPreference?.mainPortalUrl || '').trim() || built.mainPortalUrl;
+
+    const existingUrlMap = new Map(
+      (onboarding.selectedApplications || []).map((a) => [a.appId, a.accessUrl])
+    );
+
+    const finalSelectedApplications = built.selectedApplications.map((app) => {
+      const override = customPortalUrls?.[app.appId];
+      const cleanedOverride = typeof override === 'string' ? override.trim() : '';
+      const resolvedUrl =
+        cleanedOverride ||
+        (!domainPreference && existingUrlMap.get(app.appId)) ||
+        app.accessUrl;
+      return {
+        ...app,
+        accessUrl: resolvedUrl,
+      };
+    });
+
+    const finalPortalUrls = { main: finalMainPortalUrl };
+    for (const app of finalSelectedApplications) {
+      finalPortalUrls[app.shortCode] = app.accessUrl;
+    }
+
+    onboarding.domainPreference = {
+      type: domainType,
+      campoPrefix: cleanCampoPrefix,
+      customDomain: cleanCustomDomain,
+      mainPortalUrl: finalMainPortalUrl,
+    };
+    onboarding.selectedApplications = finalSelectedApplications;
+    onboarding.applicationAccessUrls = [
+      finalMainPortalUrl,
+      ...finalSelectedApplications.map((a) => a.accessUrl),
+    ];
+    onboarding.portalUrls = finalPortalUrls;
+
+    await onboarding.save();
+
+    res.json({
+      success: true,
+      message: 'Onboarding configuration updated successfully.',
+      onboarding,
+    });
+  } catch (error) {
+    console.error('[Onboarding] Update error:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to update onboarding configuration.',
+    });
+  }
+}
+
 // @desc    Delete onboarding record
 // @route   DELETE /api/onboarding/:id
 // @access  Private (Admin)

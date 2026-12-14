@@ -17,14 +17,18 @@ import {
   ExternalLink,
   Mail,
   Phone,
+  Pencil,
+  Save,
 } from 'lucide-react';
 import {
   getOnboardings,
   getOnboardingStats,
+  updateOnboarding,
   updateOnboardingStatus,
   addOnboardingNote,
   deleteOnboarding,
 } from '../services/api';
+import { ONBOARDING_APPLICATIONS, ORGANIZATION_TYPES } from '../data/onboardingApps';
 
 const ONBOARDING_STATUSES = ['Pending Review', 'Provisioning', 'Active', 'On Hold'];
 
@@ -56,6 +60,116 @@ export function AdminOnboardingTab({ showToast, onNewClient }) {
   const [noteSubmitting, setNoteSubmitting] = useState(false);
   const [statusUpdatingId, setStatusUpdatingId] = useState(null);
   const [copiedKey, setCopiedKey] = useState(null);
+  const [editingRecord, setEditingRecord] = useState(null);
+  const [editForm, setEditForm] = useState(null);
+  const [editSaving, setEditSaving] = useState(false);
+
+  const buildDefaultPortalUrl = (shortCode, domainType, campoPrefix, customDomain, orgCode) => {
+    const cleanCustom = String(customDomain || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/\/.*$/, '')
+      .replace(/^www\./, '');
+    const cleanPrefix = String(campoPrefix || orgCode || '').trim().toLowerCase();
+    if (domainType === 'custom_domain' && cleanCustom) {
+      return `${shortCode}.${cleanCustom}`;
+    }
+    return cleanPrefix ? `${cleanPrefix}-${shortCode}.campo.co.in` : `${shortCode}.campo.co.in`;
+  };
+
+  const openEditModal = (rec) => {
+    const selectedIds = (rec.selectedApplications || []).map((a) => a.appId);
+    const urlsMap = {};
+    for (const app of rec.selectedApplications || []) {
+      urlsMap[app.appId] = app.accessUrl || '';
+    }
+    setEditForm({
+      organizationName: rec.organizationName || '',
+      organizationType: rec.organizationType || ORGANIZATION_TYPES[0],
+      primaryContactName: rec.contactInfo?.primaryContactName || '',
+      email: rec.contactInfo?.email || '',
+      phone: rec.contactInfo?.phone || '',
+      domainType: rec.domainPreference?.type || 'campo_domain',
+      campoPrefix: rec.domainPreference?.campoPrefix || rec.organizationCode || '',
+      customDomain: rec.domainPreference?.customDomain || '',
+      mainPortalUrl: rec.domainPreference?.mainPortalUrl || '',
+      selectedAppIds: selectedIds,
+      portalUrlsMap: urlsMap,
+    });
+    setEditingRecord(rec);
+  };
+
+  const handleToggleEditApp = (app) => {
+    setEditForm((prev) => {
+      if (!prev) return prev;
+      const exists = prev.selectedAppIds.includes(app.id);
+      if (exists && prev.selectedAppIds.length <= 1) {
+        showToast?.('At least one portal must remain selected.', 'error');
+        return prev;
+      }
+      const nextIds = exists
+        ? prev.selectedAppIds.filter((id) => id !== app.id)
+        : [...prev.selectedAppIds, app.id];
+
+      const nextUrlsMap = { ...prev.portalUrlsMap };
+      if (!exists && !nextUrlsMap[app.id]) {
+        nextUrlsMap[app.id] = buildDefaultPortalUrl(
+          app.shortCode,
+          prev.domainType,
+          prev.campoPrefix,
+          prev.customDomain,
+          editingRecord?.organizationCode
+        );
+      }
+      return {
+        ...prev,
+        selectedAppIds: nextIds,
+        portalUrlsMap: nextUrlsMap,
+      };
+    });
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingRecord || !editForm) return;
+    setEditSaving(true);
+    try {
+      const payload = {
+        organizationName: editForm.organizationName.trim(),
+        organizationType: editForm.organizationType,
+        contactInfo: {
+          ...editingRecord.contactInfo,
+          primaryContactName: editForm.primaryContactName.trim(),
+          email: editForm.email.trim(),
+          phone: editForm.phone.trim(),
+        },
+        domainPreference: {
+          type: editForm.domainType,
+          campoPrefix: editForm.campoPrefix.trim(),
+          customDomain: editForm.customDomain.trim(),
+          mainPortalUrl: editForm.mainPortalUrl.trim(),
+        },
+        selectedAppIds: editForm.selectedAppIds,
+        customPortalUrls: editForm.portalUrlsMap,
+      };
+
+      const res = await updateOnboarding(editingRecord._id, payload);
+      setRecords((prev) => prev.map((r) => (r._id === editingRecord._id ? res.onboarding : r)));
+      if (activeRecord?._id === editingRecord._id) {
+        setActiveRecord(res.onboarding);
+      }
+      const statsRes = await getOnboardingStats();
+      setStats(statsRes.stats || {});
+      setEditingRecord(null);
+      setEditForm(null);
+      showToast?.('Client configuration & portals updated');
+    } catch (err) {
+      showToast?.(err.message || 'Failed to update configuration', 'error');
+    } finally {
+      setEditSaving(false);
+    }
+  };
 
   const loadData = useCallback(
     async (isRefresh = false) => {
@@ -348,6 +462,14 @@ export function AdminOnboardingTab({ showToast, onNewClient }) {
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() => openEditModal(rec)}
+                          className="p-1.5 text-slate-600 hover:text-campo-teal-dark hover:bg-teal-50 rounded-lg transition-colors cursor-pointer"
+                          title="Edit Configuration & Portals"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => setActiveRecord(rec)}
                           className="p-1.5 text-slate-600 hover:text-campo-navy hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
                           title="View Configuration"
@@ -389,13 +511,23 @@ export function AdminOnboardingTab({ showToast, onNewClient }) {
                   · {activeRecord.organizationType}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveRecord(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openEditModal(activeRecord)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-campo-navy hover:bg-campo-secondary rounded-lg transition-colors cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Edit / Add Portals</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveRecord(null)}
+                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             <div className="p-6 overflow-y-auto space-y-6">
@@ -532,6 +664,288 @@ export function AdminOnboardingTab({ showToast, onNewClient }) {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Edit Configuration & Portals Modal */}
+      {editingRecord && editForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <form
+            onSubmit={handleSaveEdit}
+            className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden"
+          >
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+              <div>
+                <h3 className="font-outfit text-lg font-bold text-campo-navy">
+                  Edit Configuration · {editingRecord.organizationName}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Org Code:{' '}
+                  <span className="font-mono font-bold text-campo-navy">
+                    {editingRecord.organizationCode}
+                  </span>{' '}
+                  · Add or remove portals and customize access URLs
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingRecord(null);
+                  setEditForm(null);
+                }}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-6">
+              {/* Organization & Contact */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Organization Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editForm.organizationName}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({ ...prev, organizationName: e.target.value }))
+                    }
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-campo-teal"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Organization Type
+                  </label>
+                  <select
+                    value={editForm.organizationType}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({ ...prev, organizationType: e.target.value }))
+                    }
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-campo-teal"
+                  >
+                    {ORGANIZATION_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
+                    Primary Contact Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editForm.primaryContactName}
+                    onChange={(e) =>
+                      setEditForm((prev) => ({ ...prev, primaryContactName: e.target.value }))
+                    }
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-campo-teal"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Email</label>
+                    <input
+                      type="email"
+                      required
+                      value={editForm.email}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, email: e.target.value }))
+                      }
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-campo-teal"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 mb-1">Phone</label>
+                    <input
+                      type="text"
+                      required
+                      value={editForm.phone}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, phone: e.target.value }))
+                      }
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-campo-teal"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Domain Preference */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Domain Preference
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Domain Mode
+                    </label>
+                    <select
+                      value={editForm.domainType}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, domainType: e.target.value }))
+                      }
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-campo-teal"
+                    >
+                      <option value="campo_domain">Campo Domain</option>
+                      <option value="custom_domain">Custom Domain</option>
+                    </select>
+                  </div>
+                  {editForm.domainType === 'custom_domain' ? (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
+                        Custom Domain
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="pydah.edu.in"
+                        value={editForm.customDomain}
+                        onChange={(e) =>
+                          setEditForm((prev) => ({ ...prev, customDomain: e.target.value }))
+                        }
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-campo-teal"
+                      />
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">
+                        Campo Subdomain Prefix
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={editForm.campoPrefix}
+                        onChange={(e) =>
+                          setEditForm((prev) => ({ ...prev, campoPrefix: e.target.value }))
+                        }
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-campo-teal"
+                      />
+                    </div>
+                  )}
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Main Portal URL
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="portal.domain.edu.in"
+                      value={editForm.mainPortalUrl}
+                      onChange={(e) =>
+                        setEditForm((prev) => ({ ...prev, mainPortalUrl: e.target.value }))
+                      }
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-campo-teal"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Portals & Access URLs */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Manage Applications & Portals ({editForm.selectedAppIds.length} Selected)
+                  </h4>
+                  <span className="text-[11px] text-slate-400">
+                    Toggle portals to add/remove, or customize their Access URL
+                  </span>
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {ONBOARDING_APPLICATIONS.map((app) => {
+                    const isSelected = editForm.selectedAppIds.includes(app.id);
+                    const Icon = app.icon;
+                    return (
+                      <div
+                        key={app.id}
+                        className={`rounded-xl border p-3 transition-all ${
+                          isSelected
+                            ? 'border-campo-teal bg-teal-50/40'
+                            : 'border-slate-200 bg-white hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => handleToggleEditApp(app)}
+                              className="h-4 w-4 rounded border-slate-300 text-campo-navy focus:ring-campo-teal cursor-pointer"
+                            />
+                            <Icon className="w-4 h-4 text-campo-navy shrink-0" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-800 truncate">
+                                {app.fullName}
+                              </div>
+                              <div className="text-[10px] text-slate-500">{app.category}</div>
+                            </div>
+                          </label>
+                          <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 uppercase">
+                            {app.shortCode}
+                          </span>
+                        </div>
+                        {isSelected && (
+                          <div className="mt-2.5">
+                            <input
+                              type="text"
+                              value={editForm.portalUrlsMap[app.id] || ''}
+                              onChange={(e) =>
+                                setEditForm((prev) => ({
+                                  ...prev,
+                                  portalUrlsMap: {
+                                    ...prev.portalUrlsMap,
+                                    [app.id]: e.target.value,
+                                  },
+                                }))
+                              }
+                              placeholder={buildDefaultPortalUrl(
+                                app.shortCode,
+                                editForm.domainType,
+                                editForm.campoPrefix,
+                                editForm.customDomain,
+                                editingRecord.organizationCode
+                              )}
+                              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-mono text-campo-teal-dark focus:outline-none focus:ring-2 focus:ring-campo-teal"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingRecord(null);
+                  setEditForm(null);
+                }}
+                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={editSaving}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-campo-navy hover:bg-campo-secondary rounded-lg disabled:opacity-50 cursor-pointer"
+              >
+                {editSaving ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
+                <span>{editSaving ? 'Saving...' : 'Save Changes'}</span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </>
