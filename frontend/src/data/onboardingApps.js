@@ -190,12 +190,7 @@ export function sanitizeCustomDomain(value = '') {
 }
 
 export function getMainPortalUrl(orgCode, domainType, customDomain) {
-  const code = sanitizeOrgCode(orgCode) || 'client1';
-  if (domainType === 'custom_domain') {
-    const clean = sanitizeCustomDomain(customDomain) || 'clientdomain.edu.in';
-    return `portal.${clean}`;
-  }
-  return `${code}.campo.co.in`;
+  return getAppAccessUrl(orgCode, domainType, customDomain, 'crm');
 }
 
 export function getAppAccessUrl(orgCode, domainType, customDomain, shortCode) {

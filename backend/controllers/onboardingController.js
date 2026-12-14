@@ -38,8 +38,8 @@ function sanitizeCustomDomain(domain = '') {
 function buildDomainUrls(urlPrefix, domainType, customDomain, appIds) {
   const mainPortalUrl =
     domainType === 'custom_domain'
-      ? `portal.${customDomain}`
-      : `${urlPrefix}.campo.co.in`;
+      ? `crm.${customDomain}`
+      : `${urlPrefix}-crm.campo.co.in`;
 
   const selectedApplications = appIds
     .map((id) => APP_CATALOG[id])
@@ -586,18 +586,22 @@ export async function updateOnboarding(req, res) {
       appIdsToUse
     );
 
-    const finalMainPortalUrl =
-      String(domainPreference?.mainPortalUrl || '').trim() || built.mainPortalUrl;
-
     const existingUrlMap = new Map(
       (onboarding.selectedApplications || []).map((a) => [a.appId, a.accessUrl])
     );
+
+    const crmOverride = typeof customPortalUrls?.crm === 'string' ? customPortalUrls.crm.trim() : '';
+    const finalMainPortalUrl =
+      crmOverride ||
+      String(domainPreference?.mainPortalUrl || '').trim() ||
+      built.mainPortalUrl;
 
     const finalSelectedApplications = built.selectedApplications.map((app) => {
       const override = customPortalUrls?.[app.appId];
       const cleanedOverride = typeof override === 'string' ? override.trim() : '';
       const resolvedUrl =
         cleanedOverride ||
+        (app.appId === 'crm' ? finalMainPortalUrl : '') ||
         (!domainPreference && existingUrlMap.get(app.appId)) ||
         app.accessUrl;
       return {
@@ -618,10 +622,10 @@ export async function updateOnboarding(req, res) {
       mainPortalUrl: finalMainPortalUrl,
     };
     onboarding.selectedApplications = finalSelectedApplications;
-    onboarding.applicationAccessUrls = [
+    onboarding.applicationAccessUrls = [...new Set([
       finalMainPortalUrl,
       ...finalSelectedApplications.map((a) => a.accessUrl),
-    ];
+    ])];
     onboarding.portalUrls = finalPortalUrls;
 
     await onboarding.save();

@@ -835,11 +835,18 @@ export function AdminOnboardingTab({ showToast, onNewClient }) {
                     </label>
                     <input
                       type="text"
-                      placeholder="portal.domain.edu.in"
+                      placeholder="crm.domain.edu.in"
                       value={editForm.mainPortalUrl}
-                      onChange={(e) =>
-                        setEditForm((prev) => ({ ...prev, mainPortalUrl: e.target.value }))
-                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditForm((prev) => ({
+                          ...prev,
+                          mainPortalUrl: val,
+                          portalUrlsMap: prev.selectedAppIds.includes('crm')
+                            ? { ...prev.portalUrlsMap, crm: val }
+                            : prev.portalUrlsMap,
+                        }));
+                      }}
                       className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-campo-teal"
                     />
                   </div>
