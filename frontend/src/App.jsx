@@ -19,6 +19,7 @@ import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { AccountDeletionPage } from './pages/AccountDeletionPage';
 import { ContactPage } from './pages/ContactPage';
 import { TermsPage } from './pages/TermsPage';
+import { ClientOnboardingPage } from './pages/ClientOnboardingPage';
 import { SEO } from './components/SEO';
 
 export default function App() {
@@ -89,6 +90,7 @@ export default function App() {
   const isAccountDeletion = currentPath === '/delete-account';
   const isContact = currentPath === '/contact';
   const isTerms = currentPath === '/terms';
+  const isOnboarding = currentPath === '/onboarding' || currentPath === '/client-onboarding';
 
   const isAppDetail = currentPath.startsWith('/applications/');
   const currentAppId = isAppDetail ? currentPath.replace('/applications/', '').split('/')[0] : null;
@@ -146,6 +148,8 @@ export default function App() {
             <ContactPage onNavigate={navigate} />
           ) : isTerms ? (
             <TermsPage onNavigate={navigate} />
+          ) : isOnboarding ? (
+            <ClientOnboardingPage onNavigate={navigate} />
           ) : currentPath === '/download' ? (
             <DownloadAppPage
               onNavigateHome={() => navigate('/')}

@@ -162,3 +162,60 @@ export async function testWhatsAppMessage(payload) {
     body: JSON.stringify(payload),
   });
 }
+
+// ==========================================
+// CLIENT ONBOARDING API
+// ==========================================
+
+export async function checkOrganizationCode(code) {
+  return request(`/onboarding/check-code/${encodeURIComponent(code)}`, {
+    method: 'GET',
+  });
+}
+
+export async function submitClientOnboarding(payload) {
+  return request('/onboarding', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getOnboardings(params = {}) {
+  const query = new URLSearchParams();
+  if (params.status && params.status !== 'All') query.append('status', params.status);
+  if (params.domainType && params.domainType !== 'All') query.append('domainType', params.domainType);
+  if (params.search) query.append('search', params.search);
+  if (params.page) query.append('page', params.page);
+  if (params.limit) query.append('limit', params.limit);
+
+  const qs = query.toString();
+  return request(`/onboarding${qs ? `?${qs}` : ''}`, {
+    method: 'GET',
+  });
+}
+
+export async function getOnboardingStats() {
+  return request('/onboarding/stats/summary', {
+    method: 'GET',
+  });
+}
+
+export async function updateOnboardingStatus(id, status) {
+  return request(`/onboarding/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function addOnboardingNote(id, text) {
+  return request(`/onboarding/${id}/notes`, {
+    method: 'POST',
+    body: JSON.stringify({ text }),
+  });
+}
+
+export async function deleteOnboarding(id) {
+  return request(`/onboarding/${id}`, {
+    method: 'DELETE',
+  });
+}

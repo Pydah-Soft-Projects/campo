@@ -6,6 +6,7 @@ import { seedInitialAdmin } from './controllers/authController.js';
 import authRoutes from './routes/authRoutes.js';
 import inquiryRoutes from './routes/inquiryRoutes.js';
 import healthCheckRoutes from './routes/healthCheckRoutes.js';
+import onboardingRoutes from './routes/onboardingRoutes.js';
 
 dotenv.config();
 
@@ -38,6 +39,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/inquiries', inquiryRoutes);
 app.use('/api/health-check', healthCheckRoutes);
+app.use('/api/onboarding', onboardingRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

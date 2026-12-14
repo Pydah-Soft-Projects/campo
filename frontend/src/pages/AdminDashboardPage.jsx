@@ -21,7 +21,9 @@ import {
   Loader2,
   ChevronDown,
   Inbox,
-  UserCheck
+  UserCheck,
+  Menu,
+  PlusCircle,
 } from 'lucide-react';
 import {
   getInquiries,
@@ -35,6 +37,8 @@ import {
   getWhatsAppConfig,
 } from '../services/api';
 import { CampoLogo } from '../components/CampoLogo';
+import { AdminOnboardingTab } from '../components/AdminOnboardingTab';
+import { ClientOnboardingPage } from './ClientOnboardingPage';
 
 const STATUS_OPTIONS = ['New', 'Contacted', 'Demo Scheduled', 'Closed'];
 
@@ -51,6 +55,8 @@ export function AdminDashboardPage({ onNavigate }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState('All');
+  const [activePortalTab, setActivePortalTab] = useState('inquiries');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeInquiry, setActiveInquiry] = useState(null);
   const [noteText, setNoteText] = useState('');
@@ -376,74 +382,227 @@ export function AdminDashboardPage({ onNavigate }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
-      {/* Top Admin Navbar */}
-      <header className="sticky top-0 z-30 bg-white border-b border-slate-200/80 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4">
+    <div className="min-h-screen bg-slate-50 flex font-sans">
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Left Sidebar Navigation (Fixed on all viewports, independent scroll) */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 h-screen bg-white border-r border-slate-200/90 flex flex-col transition-transform duration-200 lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        }`}
+      >
+        {/* Sidebar Brand Header */}
+        <div className="h-16 px-5 border-b border-slate-200/80 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5">
             <CampoLogo />
-            <div className="h-5 w-px bg-slate-200 hidden sm:block" />
-            <div className="hidden sm:flex items-center gap-2">
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-campo-navy/5 text-campo-navy border border-campo-navy/10 flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-campo-teal" />
-                Admin Inquiries Portal
-              </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg lg:hidden"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Sidebar Navigation Links */}
+        <div className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+          <div>
+            <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+              Workspace
+            </p>
+            <nav className="space-y-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('inquiries');
+                  setSidebarOpen(false);
+                }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  activePortalTab === 'inquiries'
+                    ? 'bg-campo-navy text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-campo-navy'
+                }`}
+              >
+                <Inbox
+                  className={`w-4 h-4 shrink-0 ${
+                    activePortalTab === 'inquiries' ? 'text-campo-teal' : 'text-slate-400'
+                  }`}
+                />
+                <span>Institutional Inquiries</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('onboarding');
+                  setSidebarOpen(false);
+                }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  activePortalTab === 'onboarding'
+                    ? 'bg-campo-navy text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-campo-navy'
+                }`}
+              >
+                <Building2
+                  className={`w-4 h-4 shrink-0 ${
+                    activePortalTab === 'onboarding' ? 'text-campo-teal' : 'text-slate-400'
+                  }`}
+                />
+                <span>Client Onboarding</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePortalTab('new-onboarding');
+                  setSidebarOpen(false);
+                }}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  activePortalTab === 'new-onboarding'
+                    ? 'bg-campo-navy text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-campo-navy'
+                }`}
+              >
+                <PlusCircle
+                  className={`w-4 h-4 shrink-0 ${
+                    activePortalTab === 'new-onboarding' ? 'text-campo-teal' : 'text-campo-teal-dark'
+                  }`}
+                />
+                <span>Onboard New Client</span>
+              </button>
+            </nav>
+          </div>
+
+          <div>
+            <p className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+              Tools & Links
+            </p>
+            <nav className="space-y-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setSidebarOpen(false);
+                  handleOpenWhatsAppModal();
+                }}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition-all cursor-pointer"
+              >
+                <MessageSquare className="w-4 h-4 shrink-0 text-emerald-600" />
+                <span>Test WhatsApp API</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate?.('/')}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-campo-navy transition-all cursor-pointer"
+              >
+                <ExternalLink className="w-4 h-4 shrink-0 text-slate-400" />
+                <span>View Public Website</span>
+              </button>
+            </nav>
+          </div>
+        </div>
+
+        {/* Sidebar Footer */}
+        <div className="p-3 border-t border-slate-200/80 space-y-2 shrink-0">
+          <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-campo-teal shrink-0" />
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold text-campo-navy truncate">Campo Admin</p>
+              <p className="text-[10px] text-slate-500 truncate">Super Admin Console</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => handleOpenWhatsAppModal()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition-colors shadow-xs"
-              title="Test sending WhatsApp template message"
-            >
-              <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Test WhatsApp API</span>
-            </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-red-600 hover:text-red-700 rounded-xl hover:bg-red-50 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4 shrink-0" />
+            <span>Logout</span>
+          </button>
+        </div>
+      </aside>
 
+      {/* Right Main Shell */}
+      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
+        {/* Top Header Bar */}
+        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+          <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => onNavigate?.('/')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-campo-navy rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors"
+              onClick={() => setSidebarOpen(true)}
+              className="p-2 -ml-2 text-slate-600 hover:text-campo-navy hover:bg-slate-100 rounded-lg lg:hidden cursor-pointer"
+              aria-label="Open sidebar"
             >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">View Website</span>
+              <Menu className="w-5 h-5" />
             </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-600 hover:text-red-700 rounded-lg border border-red-200/80 hover:bg-red-50 transition-colors"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Logout
-            </button>
+            <div>
+              <h1 className="font-outfit text-base sm:text-lg font-bold text-campo-navy leading-tight">
+                {activePortalTab === 'onboarding'
+                  ? 'Client Onboarding Configurations'
+                  : activePortalTab === 'new-onboarding'
+                  ? 'Onboard New Client'
+                  : 'Institutional Inquiries'}
+              </h1>
+              <p className="text-[11px] text-slate-500 hidden sm:block">
+                {activePortalTab === 'onboarding'
+                  ? 'Manage registered organizations, domain preferences, and application access URLs'
+                  : activePortalTab === 'new-onboarding'
+                  ? 'Register a new organization, configure domain preferences, and select Campo applications'
+                  : 'Track demo requests, campus inquiries, and follow-up notes'}
+              </p>
+            </div>
           </div>
-        </div>
-      </header>
 
-      {/* Floating feedback toast */}
-      {feedbackMessage && (
-        <div
-          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm shadow-lg border transition-all duration-200 ${
-            feedbackMessage.type === 'error'
-              ? 'bg-red-600 text-white border-red-700'
-              : 'bg-campo-navy text-white border-campo-navy/90'
-          }`}
-        >
-          {feedbackMessage.type === 'error' ? (
-            <AlertCircle className="w-4 h-4 text-white" />
+          <div className="flex items-center gap-2">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-campo-navy/5 text-campo-navy border border-campo-navy/10">
+              <ShieldCheck className="w-3.5 h-3.5 text-campo-teal" />
+              <span>Admin Console</span>
+            </span>
+          </div>
+        </header>
+
+        {/* Floating feedback toast */}
+        {feedbackMessage && (
+          <div
+            className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm shadow-lg border transition-all duration-200 ${
+              feedbackMessage.type === 'error'
+                ? 'bg-red-600 text-white border-red-700'
+                : 'bg-campo-navy text-white border-campo-navy/90'
+            }`}
+          >
+            {feedbackMessage.type === 'error' ? (
+              <AlertCircle className="w-4 h-4 text-white" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-campo-teal" />
+            )}
+            <span>{feedbackMessage.text}</span>
+          </div>
+        )}
+
+        {/* Main Content Area */}
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          {activePortalTab === 'onboarding' ? (
+            <AdminOnboardingTab
+              showToast={showFeedback}
+              onNewClient={() => setActivePortalTab('new-onboarding')}
+            />
+          ) : activePortalTab === 'new-onboarding' ? (
+            <ClientOnboardingPage
+              embedded
+              onNavigate={onNavigate}
+              onBackToList={() => setActivePortalTab('onboarding')}
+            />
           ) : (
-            <CheckCircle2 className="w-4 h-4 text-campo-teal" />
-          )}
-          <span>{feedbackMessage.text}</span>
-        </div>
-      )}
-
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* KPI Metrics Summary Bar */}
+          <>
+          {/* KPI Metrics Summary Bar */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-5 mb-8">
           <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
             <div className="flex items-center justify-between">
@@ -689,7 +848,10 @@ export function AdminDashboardPage({ onNavigate }) {
             </div>
           )}
         </div>
-      </main>
+        </>
+        )}
+        </main>
+      </div>
 
       {/* Inquiry Detail Modal */}
       {activeInquiry && (

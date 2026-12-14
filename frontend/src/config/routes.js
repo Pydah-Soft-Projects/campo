@@ -62,6 +62,13 @@ export const routes = [
     sourceFile: 'src/pages/DownloadAppPage.jsx',
   },
   {
+    path: '/onboarding',
+    name: 'Client Onboarding',
+    priority: 0.95,
+    changefreq: 'weekly',
+    sourceFile: 'src/pages/ClientOnboardingPage.jsx',
+  },
+  {
     path: '/applications/admissions-crm',
     name: 'Admissions CRM',
     priority: 0.8,
