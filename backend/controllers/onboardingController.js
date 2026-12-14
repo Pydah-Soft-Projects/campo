@@ -60,7 +60,14 @@ function buildDomainUrls(urlPrefix, domainType, customDomain, appIds) {
     ...selectedApplications.map((app) => app.accessUrl),
   ];
 
-  return { mainPortalUrl, selectedApplications, applicationAccessUrls };
+  const portalUrls = {
+    main: mainPortalUrl,
+  };
+  for (const app of selectedApplications) {
+    portalUrls[app.shortCode] = app.accessUrl;
+  }
+
+  return { mainPortalUrl, selectedApplications, applicationAccessUrls, portalUrls };
 }
 
 // @desc    Check if an organization code is available
@@ -182,7 +189,7 @@ export async function createOnboarding(req, res) {
       new Set(['crm', ...(Array.isArray(selectedAppIds) ? selectedAppIds : [])])
     );
 
-    const { mainPortalUrl, selectedApplications, applicationAccessUrls } = buildDomainUrls(
+    const { mainPortalUrl, selectedApplications, applicationAccessUrls, portalUrls } = buildDomainUrls(
       cleanCampoPrefix || cleanCode,
       domainType,
       cleanCustomDomain,
@@ -223,6 +230,7 @@ export async function createOnboarding(req, res) {
       },
       selectedApplications,
       applicationAccessUrls,
+      portalUrls,
       status: 'Pending Review',
     });
 
@@ -246,6 +254,55 @@ export async function createOnboarding(req, res) {
     res.status(500).json({
       success: false,
       message: error.message || 'Failed to save onboarding configuration.',
+    });
+  }
+}
+
+// @desc    Get configured portals and URLs by unique organization code (for external portals)
+// @route   GET /api/onboarding/config/:code
+// @access  Public
+export async function getOnboardingConfigByCode(req, res) {
+  try {
+    const cleanCode = sanitizeOrgCode(req.params.code);
+    if (!cleanCode) {
+      return res.status(400).json({
+        success: false,
+        message: 'Organization code is required.',
+      });
+    }
+
+    const onboarding = await ClientOnboarding.findOne({ organizationCode: cleanCode }).select(
+      'organizationName organizationCode organizationType domainPreference selectedApplications applicationAccessUrls portalUrls status createdAt updatedAt'
+    );
+
+    if (!onboarding) {
+      return res.status(404).json({
+        success: false,
+        message: `No onboarding configuration found for organization code "${cleanCode}".`,
+      });
+    }
+
+    const portalUrlsObj =
+      onboarding.portalUrls instanceof Map
+        ? Object.fromEntries(onboarding.portalUrls)
+        : onboarding.portalUrls || {};
+
+    return res.json({
+      success: true,
+      organizationCode: onboarding.organizationCode,
+      organizationName: onboarding.organizationName,
+      organizationType: onboarding.organizationType,
+      status: onboarding.status,
+      domainPreference: onboarding.domainPreference,
+      configuredPortals: onboarding.selectedApplications,
+      portalUrls: portalUrlsObj,
+      applicationAccessUrls: onboarding.applicationAccessUrls,
+    });
+  } catch (error) {
+    console.error('[Onboarding] Config lookup error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch organization portal configuration.',
     });
   }
 }

@@ -2,6 +2,7 @@ import express from 'express';
 import {
   checkOrganizationCode,
   createOnboarding,
+  getOnboardingConfigByCode,
   getOnboardings,
   getOnboardingStats,
   updateOnboardingStatus,
@@ -12,8 +13,9 @@ import { protect } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Public: Check unique organization code & submit client onboarding configuration
+// Public: Check unique organization code, fetch configured portals by code & submit onboarding
 router.get('/check-code/:code', checkOrganizationCode);
+router.get('/config/:code', getOnboardingConfigByCode);
 router.post('/', createOnboarding);
 
 // Protected: Admin dashboard management endpoints

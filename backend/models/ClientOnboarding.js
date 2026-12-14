@@ -105,6 +105,11 @@ const clientOnboardingSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    portalUrls: {
+      type: Map,
+      of: String,
+      default: {},
+    },
     status: {
       type: String,
       enum: ['Pending Review', 'Provisioning', 'Active', 'On Hold'],
