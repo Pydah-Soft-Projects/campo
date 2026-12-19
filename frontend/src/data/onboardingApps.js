@@ -189,19 +189,21 @@ export function sanitizeCustomDomain(value = '') {
     .replace(/^www\./, '');
 }
 
-export function getMainPortalUrl(orgCode, domainType, customDomain) {
-  const code = sanitizeOrgCode(orgCode) || 'client1';
-  if (domainType === 'custom_domain') {
-    const clean = sanitizeCustomDomain(customDomain) || 'clientdomain.edu.in';
-    return `crm.${clean}`;
-  }
-  return `${code}-crm.campo.co.in`;
+export const UNIFIED_PORTAL_DOMAIN = (
+  import.meta.env.VITE_CAMPO_UNIFIED_DOMAIN || 'crm.campo.co.in'
+)
+  .trim()
+  .toLowerCase()
+  .replace(/^https?:\/\//, '')
+  .replace(/\/+$/, '');
+
+export function getMainPortalUrl() {
+  return UNIFIED_PORTAL_DOMAIN;
 }
 
-export function getAppAccessUrl(orgCode, domainType, customDomain, shortCode) {
-  const mainUrl = getMainPortalUrl(orgCode, domainType, customDomain);
+export function getAppAccessUrl(_orgCode, _domainType, _customDomain, shortCode) {
   if (!shortCode || shortCode === 'crm') {
-    return mainUrl;
+    return UNIFIED_PORTAL_DOMAIN;
   }
-  return `${mainUrl}/${shortCode}/`;
+  return `${UNIFIED_PORTAL_DOMAIN}/${shortCode}/`;
 }

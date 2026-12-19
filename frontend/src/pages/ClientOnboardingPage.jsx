@@ -33,9 +33,8 @@ import { SEO } from '../components/SEO';
 
 const STEPS = [
   { id: 1, title: 'Organization Details', short: 'Organization', icon: Building2 },
-  { id: 2, title: 'Domain Preference', short: 'Domain', icon: Globe },
-  { id: 3, title: 'Application Selection', short: 'Applications', icon: Layers },
-  { id: 4, title: 'Configuration Confirmation', short: 'Confirm', icon: CheckCircle2 },
+  { id: 2, title: 'Application Selection', short: 'Applications', icon: Layers },
+  { id: 3, title: 'Configuration Confirmation', short: 'Confirm', icon: CheckCircle2 },
 ];
 
 const CATEGORIES = [
@@ -202,24 +201,6 @@ export function ClientOnboardingPage({ onNavigate, embedded = false, onBackToLis
     }
 
     if (step === 2) {
-      if (domainType === 'campo_domain') {
-        const cleanPrefix = sanitizeOrgCode(campoPrefix || organizationCode);
-        if (!/^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/.test(cleanPrefix)) {
-          setErrorMessage('Please enter a valid short suffix (3–32 lowercase letters, numbers, or hyphens) for your Campo domain URLs.');
-          return false;
-        }
-      }
-      if (domainType === 'custom_domain') {
-        const cleanDomain = sanitizeCustomDomain(customDomain);
-        if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanDomain)) {
-          setErrorMessage('Please enter a valid organization domain (e.g. clientdomain.edu.in).');
-          return false;
-        }
-      }
-      return true;
-    }
-
-    if (step === 3) {
       if (selectedAppIds.length === 0) {
         setErrorMessage('Please select at least one Campo application to include in your configuration.');
         return false;
@@ -232,7 +213,7 @@ export function ClientOnboardingPage({ onNavigate, embedded = false, onBackToLis
 
   const handleNext = () => {
     if (validateStep(currentStep)) {
-      setCurrentStep((prev) => Math.min(4, prev + 1));
+      setCurrentStep((prev) => Math.min(3, prev + 1));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -244,7 +225,7 @@ export function ClientOnboardingPage({ onNavigate, embedded = false, onBackToLis
   };
 
   const handleSubmit = async () => {
-    if (!validateStep(1) || !validateStep(2) || !validateStep(3)) return;
+    if (!validateStep(1) || !validateStep(2)) return;
     setSubmitting(true);
     setErrorMessage('');
 
@@ -832,187 +813,10 @@ export function ClientOnboardingPage({ onNavigate, embedded = false, onBackToLis
                 )}
 
                 {/* STEP 2: DOMAIN PREFERENCE */}
+                {/* STEP 2: APPLICATION SELECTION */}
                 {currentStep === 2 && (
                   <motion.div
                     key="step-2"
-                    initial={{ opacity: 0, x: 12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -12 }}
-                    transition={{ duration: 0.22 }}
-                    className="space-y-6"
-                  >
-                    <div>
-                      <h2 className="font-outfit text-xl font-bold text-campo-navy">
-                        2. Domain Preference Selection
-                      </h2>
-                      <p className="mt-1 text-sm text-slate-500">
-                        Choose how your institution will access its Campo portals and applications.
-                      </p>
-                    </div>
-
-                    <div className="grid gap-5 md:grid-cols-2">
-                      {/* Option 1: Campo Domain */}
-                      <button
-                        type="button"
-                        onClick={() => setDomainType('campo_domain')}
-                        className={`relative flex flex-col justify-between rounded-2xl border-2 p-5 text-left transition-all cursor-pointer ${
-                          domainType === 'campo_domain'
-                            ? 'border-campo-navy bg-blue-50/40 shadow-sm'
-                            : 'border-slate-200 bg-white hover:border-slate-300'
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-center justify-between">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-campo-navy px-2.5 py-0.5 text-[11px] font-bold text-white uppercase">
-                              Option 1 · Recommended
-                            </span>
-                            <div
-                              className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
-                                domainType === 'campo_domain'
-                                  ? 'border-campo-navy bg-campo-navy text-white'
-                                  : 'border-slate-300'
-                              }`}
-                            >
-                              {domainType === 'campo_domain' && <Check className="h-3 w-3" />}
-                            </div>
-                          </div>
-
-                          <h3 className="mt-3 font-outfit text-lg font-bold text-campo-navy">
-                            Campo Domain Structure
-                          </h3>
-                          <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                            Instant zero-DNS setup using Campo&apos;s managed SSL domain structure
-                            under <span className="font-mono font-semibold">campo.co.in</span>.
-                          </p>
-                        </div>
-
-                        <div className="mt-4 rounded-xl border border-slate-200/80 bg-white p-3 font-mono text-xs text-slate-700 space-y-1">
-                          <div className="text-[10px] font-sans font-bold uppercase text-slate-400">
-                            Live URL Preview:
-                          </div>
-                          <div className="font-semibold text-campo-navy">{effectiveCampoPrefix}-crm.campo.co.in</div>
-                          <div>{effectiveCampoPrefix}-crm.campo.co.in/fees/</div>
-                          <div>{effectiveCampoPrefix}-crm.campo.co.in/sdms/</div>
-                        </div>
-                      </button>
-
-                      {/* Option 2: Organization's Own Domain */}
-                      <button
-                        type="button"
-                        onClick={() => setDomainType('custom_domain')}
-                        className={`relative flex flex-col justify-between rounded-2xl border-2 p-5 text-left transition-all cursor-pointer ${
-                          domainType === 'custom_domain'
-                            ? 'border-campo-navy bg-blue-50/40 shadow-sm'
-                            : 'border-slate-200 bg-white hover:border-slate-300'
-                        }`}
-                      >
-                        <div>
-                          <div className="flex items-center justify-between">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 uppercase">
-                              Option 2 · Custom Brand
-                            </span>
-                            <div
-                              className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
-                                domainType === 'custom_domain'
-                                  ? 'border-campo-navy bg-campo-navy text-white'
-                                  : 'border-slate-300'
-                              }`}
-                            >
-                              {domainType === 'custom_domain' && <Check className="h-3 w-3" />}
-                            </div>
-                          </div>
-
-                          <h3 className="mt-3 font-outfit text-lg font-bold text-campo-navy">
-                            Organization&apos;s Own Domain
-                          </h3>
-                          <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                            Use your institution&apos;s existing domain name with dedicated subdomains
-                            for every application.
-                          </p>
-                        </div>
-
-                        <div className="mt-4 rounded-xl border border-slate-200/80 bg-white p-3 font-mono text-xs text-slate-700 space-y-1">
-                          <div className="text-[10px] font-sans font-bold uppercase text-slate-400">
-                            Live URL Preview:
-                          </div>
-                          <div className="font-semibold text-campo-navy">crm.{effectiveCustomDomain}</div>
-                          <div>crm.{effectiveCustomDomain}/fees/</div>
-                          <div>crm.{effectiveCustomDomain}/sdms/</div>
-                        </div>
-                      </button>
-                    </div>
-
-                    {/* Campo Domain Short Suffix Input */}
-                    {domainType === 'campo_domain' && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 sm:p-5"
-                      >
-                        <label className="block text-xs font-bold text-campo-navy uppercase tracking-wider mb-1.5">
-                          Short Suffix for Campo URLs <span className="text-rose-500">*</span>
-                        </label>
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                          <input
-                            type="text"
-                            value={campoPrefix}
-                            onChange={(e) => {
-                              setPrefixManuallyEdited(true);
-                              setCampoPrefix(sanitizeOrgCode(e.target.value));
-                            }}
-                            placeholder="e.g., client1 or pydah"
-                            className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-mono text-sm text-campo-navy placeholder:text-slate-400 focus:border-campo-teal focus:outline-none focus:ring-2 focus:ring-campo-teal/20"
-                          />
-                          <span className="rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 font-mono text-xs font-semibold text-slate-600">
-                            .campo.co.in
-                          </span>
-                        </div>
-                        <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
-                          <ShieldCheck className="h-4 w-4 text-campo-teal-dark shrink-0" />
-                          <span>
-                            All application URLs will be generated under your CRM portal (e.g.{' '}
-                            <span className="font-mono font-semibold text-campo-navy">
-                              {effectiveCampoPrefix}-crm.campo.co.in/fees/
-                            </span>
-                            ).
-                          </span>
-                        </p>
-                      </motion.div>
-                    )}
-
-                    {/* Custom Domain Input */}
-                    {domainType === 'custom_domain' && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 sm:p-5"
-                      >
-                        <label className="block text-xs font-bold text-campo-navy uppercase tracking-wider mb-1.5">
-                          Your Organization&apos;s Root Domain <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={customDomain}
-                          onChange={(e) => setCustomDomain(e.target.value)}
-                          placeholder="e.g., clientdomain.edu.in"
-                          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-mono text-sm text-campo-navy placeholder:text-slate-400 focus:border-campo-teal focus:outline-none focus:ring-2 focus:ring-campo-teal/20"
-                        />
-                        <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
-                          <ShieldCheck className="h-4 w-4 text-campo-teal-dark shrink-0" />
-                          <span>
-                            DNS CNAME records for each selected subdomain will be provided during
-                            deployment.
-                          </span>
-                        </p>
-                      </motion.div>
-                    )}
-                  </motion.div>
-                )}
-
-                {/* STEP 3: APPLICATION SELECTION */}
-                {currentStep === 3 && (
-                  <motion.div
-                    key="step-3"
                     initial={{ opacity: 0, x: 12 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -12 }}
@@ -1022,7 +826,7 @@ export function ClientOnboardingPage({ onNavigate, embedded = false, onBackToLis
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <h2 className="font-outfit text-xl font-bold text-campo-navy">
-                          3. Application / Portal Selection
+                          2. Application / Portal Selection
                         </h2>
                         <p className="mt-1 text-sm text-slate-500">
                           Select the Campo applications required for your institution.
@@ -1219,10 +1023,10 @@ export function ClientOnboardingPage({ onNavigate, embedded = false, onBackToLis
                   </motion.div>
                 )}
 
-                {/* STEP 4: CONFIRMATION */}
-                {currentStep === 4 && (
+                {/* STEP 3: CONFIRMATION */}
+                {currentStep === 3 && (
                   <motion.div
-                    key="step-4"
+                    key="step-3"
                     initial={{ opacity: 0, x: 12 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: -12 }}
@@ -1231,10 +1035,10 @@ export function ClientOnboardingPage({ onNavigate, embedded = false, onBackToLis
                   >
                     <div>
                       <h2 className="font-outfit text-xl font-bold text-campo-navy">
-                        4. Organization Configuration Confirmation
+                        3. Organization Configuration Confirmation
                       </h2>
                       <p className="mt-1 text-sm text-slate-500">
-                        Review your organization identity, domain preference, selected applications,
+                        Review your organization identity, selected applications,
                         and generated access URLs before confirming.
                       </p>
                     </div>
@@ -1275,9 +1079,7 @@ export function ClientOnboardingPage({ onNavigate, embedded = false, onBackToLis
                           Domain & Portal Setup
                         </h3>
                         <p className="font-outfit text-base font-bold text-campo-navy">
-                          {domainType === 'custom_domain'
-                            ? "Organization's Own Domain"
-                            : 'Campo Managed Domain'}
+                          Unified Campo Domain
                         </p>
                         <p className="text-xs text-slate-600">
                           Main Portal:{' '}
@@ -1285,12 +1087,6 @@ export function ClientOnboardingPage({ onNavigate, embedded = false, onBackToLis
                             {mainPortalUrl}
                           </span>
                         </p>
-                        {domainType === 'custom_domain' && (
-                          <p className="text-xs text-slate-600">
-                            Root Domain:{' '}
-                            <span className="font-mono font-semibold">{effectiveCustomDomain}</span>
-                          </p>
-                        )}
                         <p className="text-xs text-slate-600 pt-1">
                           Total Selected Applications:{' '}
                           <span className="font-bold text-campo-navy">
@@ -1347,7 +1143,7 @@ export function ClientOnboardingPage({ onNavigate, embedded = false, onBackToLis
                   <div />
                 )}
 
-                {currentStep < 4 ? (
+                {currentStep < 3 ? (
                   <button
                     type="button"
                     onClick={handleNext}

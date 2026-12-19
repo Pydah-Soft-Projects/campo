@@ -28,7 +28,7 @@ import {
   addOnboardingNote,
   deleteOnboarding,
 } from '../services/api';
-import { ONBOARDING_APPLICATIONS, ORGANIZATION_TYPES } from '../data/onboardingApps';
+import { ONBOARDING_APPLICATIONS, ORGANIZATION_TYPES, UNIFIED_PORTAL_DOMAIN } from '../data/onboardingApps';
 
 const ONBOARDING_STATUSES = ['Pending Review', 'Provisioning', 'Active', 'On Hold'];
 
@@ -64,26 +64,13 @@ export function AdminOnboardingTab({ showToast, onNewClient }) {
   const [editForm, setEditForm] = useState(null);
   const [editSaving, setEditSaving] = useState(false);
 
-  const buildDefaultPortalUrl = (shortCode, domainType, campoPrefix, customDomain, orgCode, mainPortalUrl = '') => {
+  const buildDefaultPortalUrl = (shortCode, _domainType, _campoPrefix, _customDomain, _orgCode, mainPortalUrl = '') => {
     const cleanMain = String(mainPortalUrl || '')
       .trim()
       .toLowerCase()
       .replace(/^https?:\/\//, '')
       .replace(/\/+$/, '');
-    const cleanCustom = String(customDomain || '')
-      .trim()
-      .toLowerCase()
-      .replace(/^https?:\/\//, '')
-      .replace(/\/.*$/, '')
-      .replace(/^www\./, '');
-    const cleanPrefix = String(campoPrefix || orgCode || '').trim().toLowerCase();
-    const resolvedMain =
-      cleanMain ||
-      (domainType === 'custom_domain' && cleanCustom
-        ? `crm.${cleanCustom}`
-        : cleanPrefix
-          ? `${cleanPrefix}-crm.campo.co.in`
-          : 'crm.campo.co.in');
+    const resolvedMain = cleanMain || UNIFIED_PORTAL_DOMAIN;
     if (!shortCode || shortCode === 'crm') {
       return resolvedMain;
     }

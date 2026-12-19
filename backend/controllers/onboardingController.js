@@ -35,11 +35,18 @@ function sanitizeCustomDomain(domain = '') {
     .replace(/^www\./, '');
 }
 
-function buildDomainUrls(urlPrefix, domainType, customDomain, appIds) {
-  const mainPortalUrl =
-    domainType === 'custom_domain'
-      ? `crm.${customDomain}`
-      : `${urlPrefix}-crm.campo.co.in`;
+const UNIFIED_PORTAL_DOMAIN = (process.env.CAMPO_UNIFIED_DOMAIN || 'crm.campo.co.in')
+  .trim()
+  .toLowerCase()
+  .replace(/^https?:\/\//, '')
+  .replace(/\/+$/, '');
+
+function buildDomainUrls(appIds, overrideMainDomain = '') {
+  const mainPortalUrl = (overrideMainDomain || UNIFIED_PORTAL_DOMAIN)
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/+$/, '');
 
   const selectedApplications = appIds
     .map((id) => APP_CATALOG[id])
@@ -140,35 +147,9 @@ export async function createOnboarding(req, res) {
       });
     }
 
-    const domainType = domainPreference.type;
-    if (!['campo_domain', 'custom_domain'].includes(domainType)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please select a valid domain preference (Campo Domain or Organization Domain).',
-      });
-    }
-
-    const cleanCustomDomain = domainType === 'custom_domain'
-      ? sanitizeCustomDomain(domainPreference.customDomain)
-      : '';
-
-    const cleanCampoPrefix = domainType === 'campo_domain'
-      ? sanitizeOrgCode(domainPreference.campoPrefix || cleanCode)
-      : '';
-
-    if (domainType === 'campo_domain' && !/^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/.test(cleanCampoPrefix)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please provide a valid short suffix (3-32 lowercase letters, numbers, or hyphens) for your Campo domain URLs.',
-      });
-    }
-
-    if (domainType === 'custom_domain' && !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(cleanCustomDomain)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please provide a valid organization domain (e.g., clientdomain.edu.in).',
-      });
-    }
+    const domainType = 'campo_domain';
+    const cleanCustomDomain = '';
+    const cleanCampoPrefix = cleanCode;
 
     if (!Array.isArray(selectedAppIds) || selectedAppIds.length === 0) {
       return res.status(400).json({
@@ -190,10 +171,8 @@ export async function createOnboarding(req, res) {
     );
 
     const { mainPortalUrl, selectedApplications, applicationAccessUrls, portalUrls } = buildDomainUrls(
-      cleanCampoPrefix || cleanCode,
-      domainType,
-      cleanCustomDomain,
-      normalizedAppIds
+      normalizedAppIds,
+      domainPreference?.mainPortalUrl
     );
 
     if (selectedApplications.length === 0) {
@@ -532,41 +511,9 @@ export async function updateOnboarding(req, res) {
       };
     }
 
-    const domainType = domainPreference?.type || onboarding.domainPreference?.type || 'campo_domain';
-    if (!['campo_domain', 'custom_domain'].includes(domainType)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please select a valid domain preference (Campo Domain or Custom Domain).',
-      });
-    }
-
-    const cleanCustomDomain =
-      domainType === 'custom_domain'
-        ? sanitizeCustomDomain(domainPreference?.customDomain ?? onboarding.domainPreference?.customDomain)
-        : '';
-
-    const cleanCampoPrefix =
-      domainType === 'campo_domain'
-        ? sanitizeOrgCode(
-            domainPreference?.campoPrefix ??
-              onboarding.domainPreference?.campoPrefix ??
-              onboarding.organizationCode
-          )
-        : '';
-
-    if (domainType === 'custom_domain' && !cleanCustomDomain) {
-      return res.status(400).json({
-        success: false,
-        message: 'Custom domain is required when Custom Domain mode is selected.',
-      });
-    }
-
-    if (domainType === 'campo_domain' && !/^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/.test(cleanCampoPrefix)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Campo prefix must be 3-32 lowercase letters, numbers, or hyphens.',
-      });
-    }
+    const domainType = 'campo_domain';
+    const cleanCustomDomain = '';
+    const cleanCampoPrefix = onboarding.organizationCode;
 
     const appIdsToUse = Array.isArray(selectedAppIds)
       ? [...new Set(selectedAppIds.filter((id) => APP_CATALOG[id]))]
@@ -580,10 +527,8 @@ export async function updateOnboarding(req, res) {
     }
 
     const built = buildDomainUrls(
-      cleanCampoPrefix || onboarding.organizationCode,
-      domainType,
-      cleanCustomDomain,
-      appIdsToUse
+      appIdsToUse,
+      domainPreference?.mainPortalUrl || onboarding.domainPreference?.mainPortalUrl
     );
 
     const existingUrlMap = new Map(
