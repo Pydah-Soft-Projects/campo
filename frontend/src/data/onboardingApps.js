@@ -190,14 +190,18 @@ export function sanitizeCustomDomain(value = '') {
 }
 
 export function getMainPortalUrl(orgCode, domainType, customDomain) {
-  return getAppAccessUrl(orgCode, domainType, customDomain, 'crm');
-}
-
-export function getAppAccessUrl(orgCode, domainType, customDomain, shortCode) {
   const code = sanitizeOrgCode(orgCode) || 'client1';
   if (domainType === 'custom_domain') {
     const clean = sanitizeCustomDomain(customDomain) || 'clientdomain.edu.in';
-    return `${shortCode}.${clean}`;
+    return `crm.${clean}`;
   }
-  return `${code}-${shortCode}.campo.co.in`;
+  return `${code}-crm.campo.co.in`;
+}
+
+export function getAppAccessUrl(orgCode, domainType, customDomain, shortCode) {
+  const mainUrl = getMainPortalUrl(orgCode, domainType, customDomain);
+  if (!shortCode || shortCode === 'crm') {
+    return mainUrl;
+  }
+  return `${mainUrl}/${shortCode}/`;
 }

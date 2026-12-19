@@ -50,9 +50,9 @@ function buildDomainUrls(urlPrefix, domainType, customDomain, appIds) {
       shortCode: app.shortCode,
       category: app.category,
       accessUrl:
-        domainType === 'custom_domain'
-          ? `${app.shortCode}.${customDomain}`
-          : `${urlPrefix}-${app.shortCode}.campo.co.in`,
+        app.appId === 'crm'
+          ? mainPortalUrl
+          : `${mainPortalUrl}/${app.shortCode}/`,
     }));
 
   const applicationAccessUrls = [

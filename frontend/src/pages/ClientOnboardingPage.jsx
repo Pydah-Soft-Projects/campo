@@ -890,9 +890,9 @@ export function ClientOnboardingPage({ onNavigate, embedded = false, onBackToLis
                           <div className="text-[10px] font-sans font-bold uppercase text-slate-400">
                             Live URL Preview:
                           </div>
-                          <div className="font-semibold text-campo-navy">{effectiveCampoPrefix}.campo.co.in</div>
-                          <div>{effectiveCampoPrefix}-fees.campo.co.in</div>
-                          <div>{effectiveCampoPrefix}-sdms.campo.co.in</div>
+                          <div className="font-semibold text-campo-navy">{effectiveCampoPrefix}-crm.campo.co.in</div>
+                          <div>{effectiveCampoPrefix}-crm.campo.co.in/fees/</div>
+                          <div>{effectiveCampoPrefix}-crm.campo.co.in/sdms/</div>
                         </div>
                       </button>
 
@@ -935,9 +935,9 @@ export function ClientOnboardingPage({ onNavigate, embedded = false, onBackToLis
                           <div className="text-[10px] font-sans font-bold uppercase text-slate-400">
                             Live URL Preview:
                           </div>
-                          <div>fees.{effectiveCustomDomain}</div>
-                          <div>sdms.{effectiveCustomDomain}</div>
-                          <div>crm.{effectiveCustomDomain}</div>
+                          <div className="font-semibold text-campo-navy">crm.{effectiveCustomDomain}</div>
+                          <div>crm.{effectiveCustomDomain}/fees/</div>
+                          <div>crm.{effectiveCustomDomain}/sdms/</div>
                         </div>
                       </button>
                     </div>
@@ -970,9 +970,9 @@ export function ClientOnboardingPage({ onNavigate, embedded = false, onBackToLis
                         <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
                           <ShieldCheck className="h-4 w-4 text-campo-teal-dark shrink-0" />
                           <span>
-                            All application URLs will be generated using this suffix (e.g.{' '}
+                            All application URLs will be generated under your CRM portal (e.g.{' '}
                             <span className="font-mono font-semibold text-campo-navy">
-                              {effectiveCampoPrefix}-fees.campo.co.in
+                              {effectiveCampoPrefix}-crm.campo.co.in/fees/
                             </span>
                             ).
                           </span>

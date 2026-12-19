@@ -64,7 +64,12 @@ export function AdminOnboardingTab({ showToast, onNewClient }) {
   const [editForm, setEditForm] = useState(null);
   const [editSaving, setEditSaving] = useState(false);
 
-  const buildDefaultPortalUrl = (shortCode, domainType, campoPrefix, customDomain, orgCode) => {
+  const buildDefaultPortalUrl = (shortCode, domainType, campoPrefix, customDomain, orgCode, mainPortalUrl = '') => {
+    const cleanMain = String(mainPortalUrl || '')
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/\/+$/, '');
     const cleanCustom = String(customDomain || '')
       .trim()
       .toLowerCase()
@@ -72,10 +77,17 @@ export function AdminOnboardingTab({ showToast, onNewClient }) {
       .replace(/\/.*$/, '')
       .replace(/^www\./, '');
     const cleanPrefix = String(campoPrefix || orgCode || '').trim().toLowerCase();
-    if (domainType === 'custom_domain' && cleanCustom) {
-      return `${shortCode}.${cleanCustom}`;
+    const resolvedMain =
+      cleanMain ||
+      (domainType === 'custom_domain' && cleanCustom
+        ? `crm.${cleanCustom}`
+        : cleanPrefix
+          ? `${cleanPrefix}-crm.campo.co.in`
+          : 'crm.campo.co.in');
+    if (!shortCode || shortCode === 'crm') {
+      return resolvedMain;
     }
-    return cleanPrefix ? `${cleanPrefix}-${shortCode}.campo.co.in` : `${shortCode}.campo.co.in`;
+    return `${resolvedMain}/${shortCode}/`;
   };
 
   const openEditModal = (rec) => {
@@ -119,7 +131,8 @@ export function AdminOnboardingTab({ showToast, onNewClient }) {
           prev.domainType,
           prev.campoPrefix,
           prev.customDomain,
-          editingRecord?.organizationCode
+          editingRecord?.organizationCode,
+          prev.mainPortalUrl
         );
       }
       return {
