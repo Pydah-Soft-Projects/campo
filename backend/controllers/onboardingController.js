@@ -3,18 +3,18 @@ import { ClientOnboarding } from '../models/ClientOnboarding.js';
 const APP_CATALOG = {
   crm: { appId: 'crm', appName: 'CRM (Unified Campus Portal)', shortCode: 'crm', category: 'Administrative Operations' },
   admissions: { appId: 'admissions', appName: 'Admissions Portal', shortCode: 'admissions', category: 'Administrative Operations' },
-  sdms: { appId: 'sdms', appName: 'SDMS (Student Data Management)', shortCode: 'sdms', category: 'Student Management' },
+  sdms: { appId: 'sdms', appName: 'SDMS (Student Data Management)', shortCode: 'sdms', category: 'Student Management & Engagement' },
   fees: { appId: 'fees', appName: 'Fees Management', shortCode: 'fees', category: 'Administrative Operations' },
   transport: { appId: 'transport', appName: 'Transport Management', shortCode: 'transport', category: 'Campus Operations' },
   hostel: { appId: 'hostel', appName: 'Hostel Management', shortCode: 'hostel', category: 'Campus Operations' },
   hrms: { appId: 'hrms', appName: 'HRMS & Payroll', shortCode: 'hrms', category: 'Administrative Operations' },
   ems: { appId: 'ems', appName: 'EMS (Examination Management)', shortCode: 'ems', category: 'Academics Operations' },
-  stationery: { appId: 'stationery', appName: 'Stationery Management', shortCode: 'stationery', category: 'Campus Operations' },
-  academics: { appId: 'academics', appName: 'Academic Management', shortCode: 'academics', category: 'Academics Operations' },
+  stationery: { appId: 'stationery', appName: 'Stationery Management', shortCode: 'stationary', category: 'Campus Operations' },
+  academics: { appId: 'academics', appName: 'Academic Management', shortCode: 'acad', category: 'Academics Operations' },
   library: { appId: 'library', appName: 'Library Management', shortCode: 'library', category: 'Academics Operations' },
   maintenance: { appId: 'maintenance', appName: 'Maintenance & Assets', shortCode: 'maintenance', category: 'Campus Operations' },
-  recruitment: { appId: 'recruitment', appName: 'Staff Recruitment', shortCode: 'recruitment', category: 'Administrative Operations' },
-  placement: { appId: 'placement', appName: 'Placement Training', shortCode: 'placement', category: 'Academics Operations' },
+  recruitment: { appId: 'recruitment', appName: 'Staff Recruitment', shortCode: 'srs', category: 'Administrative Operations' },
+  placement: { appId: 'placement', appName: 'Placement Training', shortCode: 'crt', category: 'Academics Operations' },
 };
 
 function sanitizeOrgCode(code = '') {
